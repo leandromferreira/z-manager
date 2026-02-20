@@ -1,0 +1,58 @@
+[project]
+name = "z-manager"
+version = "0.1.0"
+description = "Backend e serviço web para manuseio e integração do Project Zomboid em um sistema WEB de gestão"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.104.0",
+    "uvicorn[standard]>=0.24.0",
+    "aiohttp>=3.9.0",
+    "pydantic>=2.5.0",
+    "zomboid-rcon>=1.2.0",  # Biblioteca específica para Project Zomboid (recomendada)
+    # "rcon>=2.3.0",  # Alternativa genérica (descomente se não usar zomboid-rcon)
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-asyncio>=0.21.0",
+    "black>=23.11.0",
+    "ruff>=0.1.0",
+    "mypy>=1.7.0",
+    "types-aiofiles>=23.2.0",
+]
+
+[project.scripts]
+z-manager = "main:main"
+
+[build-system]
+requires = ["hatchling>=1.18.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["zmanager"]
+
+[tool.uv]
+# Configurações específicas do uv para gerenciamento de dependências
+# O uv usa as dependências definidas em [project.dependencies] e [project.optional-dependencies]
+
+[tool.uv.sources]
+# Fontes alternativas de dependências podem ser especificadas aqui
+# Exemplo para dependências de git:
+# httpx = { git = "https://github.com/encode/httpx" }
+
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.mypy]
+python_version = "3.12"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = false
+ignore_missing_imports = true

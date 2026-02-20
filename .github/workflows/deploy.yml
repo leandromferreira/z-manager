@@ -1,0 +1,29 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install project (sem dependências extras ainda)
+        run: |
+          python -m pip install --upgrade pip
+          pip install .
+
+      - name: Deploy placeholder
+        run: |
+          echo "Pipeline de deploy configurado. Adapte este passo para o seu ambiente (dev/test/prod)."
+
