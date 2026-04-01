@@ -1,26 +1,30 @@
-"""Ponto de entrada da aplicação."""
+"""Ponto de entrada da aplicação PZ Manager."""
 
 import logging
 import sys
 
 from zmanager import config
 from zmanager.app.application.services.monitor_service import MonitorService
+from zmanager.app.application.services.restart_service import RestartService
 from zmanager.app.application.services.server_service import ServerService
 from zmanager.app.infrastructure.adapters.bash_adapter import BashAdapter
-from zmanager.app.infrastructure.adapters.discord_webhook_adapter import DiscordWebhookAdapter
+from zmanager.app.infrastructure.adapters.discord_webhook_adapter import (
+    DiscordWebhookAdapter,
+)
 from zmanager.app.infrastructure.adapters.log_tail_adapter import LogTailAdapter
 from zmanager.app.infrastructure.adapters.rcon_adapter import RconAdapter
 from zmanager.app.presentation.api import app
+from zmanager.database import init_db
 
 logging.basicConfig(
-    level=getattr(logging, config.LOG_LEVEL.upper()),
+    level=getattr(logging, config.LOG_LEVEL.upper(), logging.INFO),
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
 )
+
 log = logging.getLogger(__name__)
 
 
 def _make_server_commands():
-    """Escolhe adapter de comandos (RCON ou arquivo de controle)."""
     if config.RCON_PASSWORD:
         try:
             log.info("Usando RCON para comandos")
@@ -31,13 +35,11 @@ def _make_server_commands():
             )
         except ImportError:
             log.warning("RCON indisponível, usando arquivo de controle")
-    else:
-        log.info("Usando arquivo de controle para comandos")
+    log.info("Usando arquivo de controle para comandos")
     return BashAdapter(control_file_path=config.ZOMBOID_CONTROL_FILE)
 
 
 def _make_notifier():
-    """Notificador Discord se webhook configurado."""
     if not config.DISCORD_WEBHOOK_URL:
         return None
     try:
@@ -53,13 +55,47 @@ def _make_notifier():
     return None
 
 
+def _make_scheduler(restart_service: RestartService):
+    if not config.SCHEDULED_RESTART_ENABLED:
+        return None
+    try:
+        from apscheduler.schedulers.asyncio import AsyncIOScheduler
+
+        scheduler = AsyncIOScheduler(timezone=config.SCHEDULED_RESTART_TIMEZONE)
+        scheduler.add_job(
+            restart_service.graceful_restart,
+            trigger="cron",
+            hour=config.SCHEDULED_RESTART_HOUR,
+            minute=config.SCHEDULED_RESTART_MINUTE,
+            kwargs={"reason": "reinício diário agendado"},
+        )
+        log.info(
+            "Reinício agendado: %02d:%02d (%s)",
+            config.SCHEDULED_RESTART_HOUR,
+            config.SCHEDULED_RESTART_MINUTE,
+            config.SCHEDULED_RESTART_TIMEZONE,
+        )
+        return scheduler
+    except ImportError:
+        log.warning("apscheduler não instalado; reinício agendado desabilitado")
+        return None
+
+
 def main():
-    log.info("Iniciando Project Zomboid Server Manager...")
-    log.info("Ambiente: %s | %s:%s", config.ENVIRONMENT, config.SERVER_HOST, config.SERVER_PORT)
+    log.info("Iniciando PZ Manager...")
+    log.info(
+        "Ambiente: %s | %s:%s",
+        config.ENVIRONMENT,
+        config.SERVER_HOST,
+        config.SERVER_PORT,
+    )
+
+    init_db()
 
     server_commands = _make_server_commands()
     notifier = _make_notifier()
     server_service = ServerService(server_commands, notifier)
+    restart_service = RestartService(server_commands, notifier)
 
     monitor_service = None
     if config.LOG_FILE_PATH:
@@ -72,13 +108,17 @@ def main():
         )
         log.info("Monitor de log: %s", config.LOG_FILE_PATH)
 
+    scheduler = _make_scheduler(restart_service)
+
     app.state.server_service = server_service
+    app.state.restart_service = restart_service
     app.state.monitor_service = monitor_service
+    app.state.scheduler = scheduler
 
     try:
         import uvicorn
     except ImportError:
-        log.error("uvicorn não instalado. Rode: uv sync --dev")
+        log.error("uvicorn não instalado. Rode: uv sync")
         sys.exit(1)
 
     uvicorn.run(

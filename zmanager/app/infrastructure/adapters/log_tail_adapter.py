@@ -54,7 +54,7 @@ class LogTailAdapter:
                     if line and self.callback:
                         try:
                             if asyncio.iscoroutinefunction(self.callback):
-                                await self.callback(line)  # type: ignore
+                                await self.callback(line)
                             else:
                                 self.callback(line)
                         except Exception as e:

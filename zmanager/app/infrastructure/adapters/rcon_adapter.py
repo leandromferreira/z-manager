@@ -52,7 +52,8 @@ class RconAdapter:
             )
         else:
             self._client = _rcon_client(
-                self.host, self.port,
+                self.host,
+                self.port,
                 passwd=self.password,
                 timeout=self.timeout,
             )
@@ -66,7 +67,9 @@ class RconAdapter:
         try:
             self._connect()
             if self._use_zomboid:
-                result_obj = await self._run_sync(self._client.run, command)
+                result_obj = await self._run_sync(
+                    self._client.run, command
+                )
                 result = getattr(result_obj, "response", str(result_obj))
             else:
                 result = await self._run_sync(self._client.run, command)
@@ -111,3 +114,4 @@ class RconAdapter:
                 self._client.close()
         finally:
             self._client = None
+

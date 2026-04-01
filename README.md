@@ -1,244 +1,250 @@
-# Project Zomboid Server Manager
+# PZ Manager
 
-Backend e serviço web idealizado para manuseio e integração do Project Zomboid em um sistema WEB de gestão.
-
-## Descrição
-
-O **Project Zomboid Server Manager** é uma aplicação Python/FastAPI desenvolvida para gerenciar e controlar aspectos da execução de um servidor **Project Zomboid** através de requisições HTTP. Esta aplicação atua como um intermediário entre interfaces web e o servidor de jogo, permitindo automatizar e integrar interações dos jogadores com o servidor de forma direta e indireta.
-
-## Propósito
-
-Este projeto visa integrar o servidor Project Zomboid com uma plataforma de gerenciamento centralizada, habilitando:
-
-* **Interações Diretas de Jogadores**: Eventos disparados por doações, requisições especiais e ações comunitárias
-* **Painel Administrativo**: Interface para moderadores e administradores gerenciarem o servidor remotamente
-* **Integração Comunitária**: Conexão entre Discord, plataformas de doação e outras ferramentas de comunicação com o servidor
-* **Automação de Eventos**: Acionamento automático de eventos no servidor baseado em ações externas
-* **Extensibilidade**: Arquitetura preparada para futuras funcionalidades e integrações
-
-## Funcionalidades
-
-* ✅ Envio de comandos para o servidor Project Zomboid via REST API
-* ✅ Execução de comandos bash no servidor Linux
-* ✅ Suporte a RCON (opcional)
-* ✅ Integração com Discord via Webhook
-* ✅ Monitoramento de logs do servidor
-* ✅ Verificação de status do servidor
-* ✅ Tratamento de erros robusto
-
-## Requisitos
-
-* Python 3.12+
-* Sistema operacional Linux Ubuntu (para o servidor Zomboid)
-* (Opcional) Servidor RCON configurado
-
-## Instalação e Configuração
-
-### 1. Clonar o repositório
-
-```bash
-git clone <seu-repositorio>
-cd z-manager
-```
-
-### 2. Instalar dependências
-
-```bash
-pip install -e .
-```
-
-Ou para desenvolvimento:
-
-```bash
-pip install -e ".[dev]"
-```
-
-### 3. Configurar a aplicação
-
-Copie o arquivo `.env.example` para `.env` e ajuste as configurações:
-
-```bash
-cp .env.example .env
-```
-
-Edite o arquivo `.env` com suas configurações:
-
-```env
-# Arquivo de controle do servidor Zomboid
-ZOMBOID_CONTROL_FILE=/opt/pzserver/zomboid.control
-
-# RCON (opcional)
-RCON_HOST=localhost
-RCON_PORT=27015
-RCON_PASSWORD=sua_senha_rcon
-
-# Discord Webhook (opcional)
-DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
-DISCORD_USERNAME=PZ Manager
-
-# Logs (opcional)
-LOG_FILE_PATH=/opt/pzserver/logs/server-console.txt
-```
-
-### 4. Executar
-
-```bash
-python main.py
-```
-
-Ou usando uvicorn diretamente:
-
-```bash
-uvicorn zmanager.app.presentation.api:app --host 0.0.0.0 --port 8080
-```
-
-## Uso da API
-
-### Enviar Comando (JSON)
-
-**POST** `/api/server/command`
-
-```bash
-curl -X POST http://localhost:8080/api/server/command \
-  -H "Content-Type: application/json" \
-  -d '{"command":"say Olá servidor!"}'
-```
-
-### Enviar Comando (Query Parameter)
-
-**POST** `/api/server/command/text?command=say%20Olá%20servidor!`
-
-```bash
-curl -X POST "http://localhost:8080/api/server/command/text?command=say%20Olá%20servidor!"
-```
-
-### Obter Status do Servidor
-
-**GET** `/api/server/status`
-
-```bash
-curl http://localhost:8080/api/server/status
-```
-
-### Enviar Mensagem
-
-**POST** `/api/server/message?message=Olá%20jogadores!`
-
-```bash
-curl -X POST "http://localhost:8080/api/server/message?message=Olá%20jogadores!"
-```
-
-### Health Check
-
-**GET** `/health`
-
-```bash
-curl http://localhost:8080/health
-```
-
-## Arquitetura
-
-O projeto segue o padrão **Hexagonal Architecture** (Ports & Adapters):
-
-```
-zmanager/
-├── app/
-│   ├── domain/              # Camada de domínio (lógica de negócio)
-│   │   ├── entities.py     # Entidades do domínio
-│   │   └── ports/          # Portas (interfaces)
-│   ├── application/        # Camada de aplicação (casos de uso)
-│   │   └── services/       # Serviços de aplicação
-│   ├── infrastructure/     # Camada de infraestrutura (adaptadores)
-│   │   └── adapters/       # Implementações concretas
-│   └── presentation/       # Camada de apresentação (REST API)
-│       └── api.py          # Rotas FastAPI
-├── config.py               # Configurações
-└── __init__.py
-```
-
-Esta arquitetura garante:
-
-* Independência de frameworks
-* Testabilidade
-* Flexibilidade para mudanças futuras
-* Separação clara de responsabilidades
-
-## Exemplos de Uso
-
-### Exemplo 1: Anúncio no Servidor
-
-```bash
-curl -X POST "http://localhost:8080/api/server/command/text?command=say%20Doação%20recebida%20de%20João!"
-```
-
-### Exemplo 2: Evento de Doação
-
-```bash
-curl -X POST http://localhost:8080/api/server/command \
-  -H "Content-Type: application/json" \
-  -d '{"command":"startworldsoundevent zvoid_start"}'
-```
-
-### Exemplo 3: Integração com Webhook
-
-Seu sistema de doações pode fazer um POST para a API automaticamente:
-
-```javascript
-fetch('http://seu-servidor:8080/api/server/command', {
-  method: 'POST',
-  headers: {'Content-Type': 'application/json'},
-  body: JSON.stringify({command: `say Jogador ${doador} fez uma doação!`})
-});
-```
-
-## Segurança
-
-⚠️ **IMPORTANTE**:
-
-* Esta aplicação não implementa autenticação ou autorização por padrão
-* Implemente mecanismos de segurança apropriados antes de usar em produção
-* Restrinja o acesso à rede ou implemente autenticação (JWT, OAuth2, etc.)
-* Valide e sanitize todos os comandos recebidos
-* Não exponha a API publicamente sem proteção adequada
-
-## Roadmap
-
-* [ ] Autenticação e Autorização (JWT)
-* [ ] Log persistente de comandos
-* [ ] Histórico de execuções
-* [ ] Fila de comandos com prioridade
-* [ ] Dashboard Web
-* [ ] Suporte a múltiplos servidores Zomboid
-* [ ] API de estatísticas de jogadores
-* [ ] Integração com banco de dados
-
-## Licença e Aviso de Não Responsabilidade
-
-**ESTE SOFTWARE É FORNECIDO "NO ESTADO EM QUE SE ENCONTRA", SEM QUALQUER GARANTIA DE QUALQUER TIPO, EXPRESSA OU IMPLÍCITA, INCLUINDO, MAS NÃO LIMITADO A, GARANTIAS DE COMERCIALIZAÇÃO, ADEQUAÇÃO A UM PROPÓSITO ESPECÍFICO E NÃO VIOLAÇÃO.**
-
-Os desenvolvedores não são responsáveis por:
-
-* Perda de dados
-* Interrupção de serviço
-* Danos causados pelo uso desta aplicação
-* Problemas de segurança resultantes de má configuração
-
-Use por sua conta e risco. Realize testes completos antes de usar em produção.
-
-## Contribuições
-
-Contribuições são bem-vindas! Por favor:
-
-1. Faça um Fork do projeto
-2. Crie uma branch para sua feature (`git checkout -b feature/MinhaFeature`)
-3. Commit suas mudanças (`git commit -m 'Adiciona MinhaFeature'`)
-4. Push para a branch (`git push origin feature/MinhaFeature`)
-5. Abra um Pull Request
-
-## Suporte
-
-Para reportar bugs ou solicitar features, abra uma issue no repositório do GitHub.
+API REST em Python para gerenciamento de servidores **Project Zomboid** multiplayer. Reescrita do projeto [rbm4/pzmanager](https://github.com/rbm4/pzmanager/tree/main) em Python com FastAPI.
 
 ---
 
-**Desenvolvido com ❤️ para a comunidade Project Zomboid**
+## Funcionalidades
+
+### Gerenciamento do Servidor
+- **Executar comandos** via RCON ou arquivo de controle (`zomboid.control`)
+- **Reinício manual** imediato ou com sequência de avisos (10min → 5min → 1min → 15s)
+- **Reinício agendado** diariamente em horário configurável via APScheduler
+- **Wipe do servidor** protegido por senha, encerra o processo para reset manual
+- **Status do servidor** — verifica se o processo está rodando, PID e uptime
+
+### Rastreamento de Kills de Zumbis
+- **Ingere dados via JSON ou JSONL** enviados pelo servidor PZ
+- **Reconstrói Steam ID** a partir dos componentes `steamIdHigh` / `steamIdLow`
+- **Atualiza personagens** com kills, horas de sobrevivência, localização, saúde, infecção e 32 habilidades
+- **Concede moedas** automaticamente por kill (padrão: 6 moedas/kill)
+- **Cria usuário automaticamente** se o Steam ID não existir no banco
+
+### Leaderboards
+- **Top por kills** — ranking dos personagens com mais zumbis eliminados
+- **Top por horas** — ranking dos personagens com mais tempo de sobrevivência
+- Filtrável por **temporada**
+
+### Gerenciamento de Logs
+- **Listar arquivos** disponíveis no diretório de logs do servidor
+- **Visualizar conteúdo** completo de um arquivo de log
+- **Tail** — últimas N linhas de um arquivo (padrão: 50)
+- **Download** — baixar arquivo de log como attachment
+- **Merge** — concatenar múltiplos arquivos em uma única resposta
+- Proteção contra **path traversal** — acesso restrito ao diretório configurado
+
+### Limpeza de Mapa
+- **Listar chunks** — inventaria todos os arquivos `.bin` no diretório de mapa
+- **Limpar chunks não utilizados** — remove arquivos fora de raio de proteção
+- **Modo dry-run** (padrão) — simula sem deletar; confirmação explícita necessária
+- **Coordenadas protegidas** — lista de chunks a preservar (ex.: safehouses, carros)
+
+### Temporadas
+- **Nova temporada** — desativa a temporada atual e cria uma nova
+- **Encerrar temporada** — marca a temporada ativa como finalizada
+- **Listar todas** as temporadas com datas e status
+
+### Administração de Jogadores
+- **Listar jogadores** com Steam ID, nome, role e status de ban
+- **Banir jogador** com motivo opcional
+- **Remover ban** de um jogador
+
+### Notificações Discord
+- Webhook com suporte a **embeds coloridos** por prioridade
+- Notificações automáticas: avisos de reinício, boot/shutdown, erros no log
+- Cores: azul (info), verde (success), laranja (warning), vermelho (error)
+
+### Monitor em Tempo Real
+- **Tail de log** assíncrono — detecta novas linhas enquanto o servidor roda
+- Notifica no Discord quando o servidor inicia ou para
+- Alerta quando `ERROR` ou `CRITICAL` aparece no log
+
+---
+
+## Estrutura do Projeto
+
+```
+z-manager/
+├── main.py                          # Ponto de entrada
+├── pyproject.toml                   # Dependências (uv/pip)
+├── .env.example                     # Variáveis de ambiente de exemplo
+└── zmanager/
+    ├── config.py                    # Leitura de variáveis de ambiente
+    ├── database.py                  # Engine e sessão SQLAlchemy
+    └── app/
+        ├── domain/
+        │   ├── entities.py          # Dataclasses de domínio
+        │   └── ports/               # Protocolos (interfaces)
+        │       ├── notifier.py
+        │       ├── restart.py
+        │       └── server_commands.py
+        ├── infrastructure/
+        │   ├── adapters/
+        │   │   ├── rcon_adapter.py
+        │   │   ├── bash_adapter.py
+        │   │   ├── discord_webhook_adapter.py
+        │   │   └── log_tail_adapter.py
+        │   └── database/
+        │       ├── models.py        # Modelos SQLAlchemy
+        │       └── repositories.py  # Acesso ao banco
+        ├── application/
+        │   └── services/
+        │       ├── server_service.py
+        │       ├── restart_service.py
+        │       ├── zombie_kills_service.py
+        │       ├── log_service.py
+        │       ├── map_cleaner_service.py
+        │       ├── season_service.py
+        │       ├── player_service.py
+        │       └── monitor_service.py
+        └── presentation/
+            ├── api.py               # App FastAPI + lifespan
+            └── routers/
+                ├── server.py        # /api/server/*
+                ├── zombie_kills.py  # /api/zombie-kills/*
+                ├── logs.py          # /api/logs/*
+                ├── map_cleaner.py   # /api/map-cleaner/*
+                └── admin.py         # /api/admin/*
+```
+
+---
+
+## Instalação
+
+```bash
+# Com uv (recomendado)
+uv sync
+
+# Ou com pip
+pip install -e .
+```
+
+> Após alterar o `pyproject.toml`, rode `uv sync` para atualizar o ambiente.
+
+---
+
+## Configuração
+
+```bash
+cp .env.example .env
+# edite .env com suas configurações
+```
+
+| Variável | Padrão | Descrição |
+|---|---|---|
+| `RCON_PASSWORD` | _(vazio)_ | Senha RCON do PZ. Se vazio, usa arquivo de controle |
+| `RCON_HOST` | `localhost` | IP do servidor PZ |
+| `RCON_PORT` | `27015` | Porta RCON |
+| `WIPE_PASSWORD` | _(vazio)_ | Senha obrigatória para operações de wipe |
+| `DISCORD_WEBHOOK_URL` | _(vazio)_ | URL do webhook Discord |
+| `SCHEDULED_RESTART_ENABLED` | `true` | Ativar reinício diário automático |
+| `SCHEDULED_RESTART_HOUR` | `6` | Hora do reinício (0–23) |
+| `SCHEDULED_RESTART_TIMEZONE` | `America/Sao_Paulo` | Fuso horário do agendamento |
+| `SERVER_LOG_DIR` | `/opt/pzserver/Zomboid/Logs` | Diretório de logs do servidor |
+| `MAP_DIR` | `/opt/pzserver/Zomboid/Saves/Multiplayer` | Diretório de saves |
+| `DATABASE_URL` | `sqlite:///zomboid.db` | URL do banco de dados |
+| `ZOMBIE_KILL_COINS` | `6` | Moedas concedidas por kill de zumbi |
+
+---
+
+## Uso
+
+```bash
+python main.py
+# ou
+z-manager
+```
+
+API disponível em `http://0.0.0.0:8080`  
+Swagger UI: `http://0.0.0.0:8080/docs`
+
+---
+
+## Endpoints
+
+### Servidor — `/api/server`
+| Método | Endpoint | Descrição |
+|---|---|---|
+| `GET` | `/status` | Status do processo do servidor |
+| `POST` | `/command` | Executar comando (JSON: `{"command": "..."}`) |
+| `POST` | `/command/text` | Executar comando (query param `?command=...`) |
+| `POST` | `/restart` | Reiniciar (`graceful: true` para avisos progressivos) |
+| `POST` | `/wipe` | Encerrar servidor para wipe (campo `password` obrigatório) |
+| `POST` | `/new-season` | Criar nova temporada |
+
+### Kills de Zumbis — `/api/zombie-kills`
+| Método | Endpoint | Descrição |
+|---|---|---|
+| `POST` | `/consume` | Ingerir lista de snapshots (array JSON) |
+| `POST` | `/consume/jsonl` | Ingerir dados em formato JSONL |
+| `GET` | `/leaderboard/kills` | Ranking por kills (`?season_id=&limit=10`) |
+| `GET` | `/leaderboard/hours` | Ranking por horas de sobrevivência |
+
+### Logs — `/api/logs`
+| Método | Endpoint | Descrição |
+|---|---|---|
+| `GET` | `/list` | Listar arquivos de log disponíveis |
+| `GET` | `/view/{filename}` | Ver conteúdo completo |
+| `GET` | `/tail/{filename}` | Últimas N linhas (`?lines=50`) |
+| `POST` | `/merge` | Mesclar múltiplos logs |
+| `GET` | `/download/{filename}` | Download do arquivo |
+
+### Limpeza de Mapa — `/api/map-cleaner`
+| Método | Endpoint | Descrição |
+|---|---|---|
+| `GET` | `/list` | Listar arquivos de chunk |
+| `POST` | `/clean` | Limpar chunks (`dry_run: true` por padrão) |
+
+### Administração — `/api/admin`
+| Método | Endpoint | Descrição |
+|---|---|---|
+| `GET` | `/players` | Listar jogadores |
+| `POST` | `/players/ban` | Banir jogador (`steam_id`, `reason`) |
+| `POST` | `/players/unban` | Remover ban |
+| `GET` | `/seasons` | Listar temporadas |
+| `GET` | `/seasons/current` | Temporada ativa |
+| `POST` | `/seasons/end` | Encerrar temporada ativa |
+| `POST` | `/system/restart` | Reiniciar aplicação via systemd |
+
+---
+
+## Formato de Dados para Kills
+
+Cada entrada enviada ao endpoint `/consume` ou `/consume/jsonl`:
+
+```json
+{
+  "steamIdHigh": 1,
+  "steamIdLow": 234567890,
+  "username": "Player1",
+  "characterName": "John",
+  "zombieKills": 42,
+  "survivalHours": 10.5,
+  "x": 13200.0,
+  "y": 8700.0,
+  "z": 0.0,
+  "health": 0.85,
+  "isInfected": false,
+  "skills": {
+    "Aiming": {"level": 3, "xp": 450.0},
+    "Carpentry": {"level": 1, "xp": 120.0}
+  }
+}
+```
+
+Steam ID reconstruído como: `(steamIdHigh × 4.294.967.296) + steamIdLow`
+
+---
+
+## Banco de Dados
+
+SQLite por padrão (`zomboid.db`), criado automaticamente na inicialização.
+
+| Tabela | Descrição |
+|---|---|
+| `seasons` | Temporadas de jogo |
+| `users` | Jogadores identificados por Steam ID |
+| `characters` | Personagens por temporada |
+| `character_skills` | Habilidades de cada personagem |
+| `player_stats` | Moedas e kills totais por jogador |
+| `soft_wipes` | Histórico de soft wipes |

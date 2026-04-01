@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:api.github.com)",
+      "Bash(rm -f /home/leandro/Workspace/z-manager/pzconverter.py /home/leandro/Workspace/z-manager/UV_USAGE.md)",
+      "Bash(rm -rf /home/leandro/Workspace/z-manager/scripts)"
+    ]
+  }
+}

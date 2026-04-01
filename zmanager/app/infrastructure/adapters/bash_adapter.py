@@ -1,4 +1,4 @@
-"""Execução de comandos via arquivo de controle (estilo zomboid.control)."""
+"""Execução de comandos via arquivo de controle (zomboid.control)."""
 
 import asyncio
 import logging
@@ -14,7 +14,9 @@ def _parse_uptime(etime_str: str) -> float | None:
     parts = etime_str.strip().split(":")
     try:
         if len(parts) == 3:
-            return int(parts[0]) * 3600 + int(parts[1]) * 60 + int(parts[2])
+            return (
+                int(parts[0]) * 3600 + int(parts[1]) * 60 + int(parts[2])
+            )
         if len(parts) == 2:
             return int(parts[0]) * 60 + int(parts[1])
     except ValueError:
@@ -25,7 +27,10 @@ def _parse_uptime(etime_str: str) -> float | None:
 class BashAdapter:
     """Envia comandos escrevendo no arquivo de controle e verifica processo."""
 
-    def __init__(self, control_file_path: str = "/opt/pzserver/zomboid.control"):
+    def __init__(
+        self,
+        control_file_path: str = "/opt/pzserver/zomboid.control",
+    ):
         self.control_path = Path(control_file_path)
         self.control_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -36,10 +41,10 @@ class BashAdapter:
                 f.write(f"{command}\n")
             cmd.executed = True
             cmd.result = f"Comando escrito em {self.control_path}"
-            log.info("Comando via bash: %s", command)
+            log.info("Comando via arquivo de controle: %s", command)
         except OSError as e:
             cmd.error = str(e)
-            log.exception("Erro ao executar comando via bash")
+            log.exception("Erro ao executar comando via arquivo")
             raise
         return cmd
 
